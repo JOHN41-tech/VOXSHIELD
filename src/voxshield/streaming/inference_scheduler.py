@@ -92,6 +92,13 @@ class InferenceScheduler:
     async def get_result(self) -> WindowAnalysisResult:
         return await self._results.get()
 
+    def drain_results(self) -> list[WindowAnalysisResult]:
+        """Return results already completed without waiting for new work."""
+        drained: list[WindowAnalysisResult] = []
+        while not self._results.empty():
+            drained.append(self._results.get_nowait())
+        return drained
+
     async def stop(self) -> None:
         if not self._started:
             return

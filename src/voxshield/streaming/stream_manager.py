@@ -87,11 +87,31 @@ class StreamSession:
             return
         self.state = StreamState.STOPPING
         await self.scheduler.stop()
+        await self.drain_results()
         self.buffer.clear()
         self.windows.reset()
         self.vad.reset()
         self.state = StreamState.STOPPED
         self.events.publish(StreamEvent(EventType.STREAM_STOPPED, self.stream_id))
+
+    async def drain_results(self) -> int:
+        """Move all currently available scheduler results into rolling retention."""
+        drained = 0
+        for result in self.scheduler.drain_results():
+            self.events.record_result(result)
+            self.events.publish(
+                StreamEvent(
+                    EventType.ANALYSIS_COMPLETED,
+                    self.stream_id,
+                    window_id=result.window.window_id,
+                    payload={
+                        "quality_status": result.quality_status,
+                        "processing_latency_ms": result.processing_latency_ms,
+                    },
+                )
+            )
+            drained += 1
+        return drained
 
 
 class StreamManager:
