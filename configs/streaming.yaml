@@ -1,0 +1,17 @@
+# Phase 7 engineering defaults; not calibrated production limits.
+sample_rate_hz: 16000
+channels: 1
+chunk_duration_seconds: 0.2
+analysis_window_seconds: 3.0
+hop_seconds: 0.75
+max_buffer_seconds: 12.0
+max_queue_size: 4
+worker_count: 1
+per_service_concurrency: 1
+inference_timeout_seconds: 5.0
+result_retention: 32
+backpressure_policy: drop_oldest
+min_speech_seconds: 0.25
+emit_chunk_events: false
+event_queue_size: 256
+replay_realtime: true
