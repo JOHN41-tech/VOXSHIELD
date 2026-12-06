@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from voxshield.risk.config import RiskConfig
+from voxshield.risk.explanation_engine import ExplanationEngine
 from voxshield.risk.feature_builder import NormalizedFeatures
 from voxshield.risk.schemas import (
     AssessmentStatus,
@@ -171,22 +172,7 @@ class BaselineFusionEngine:
                 )
         score = max(0.0, min(100.0, score + sum(item.score_delta for item in contributions)))
         contradiction = self._is_contradictory(features)
-        if contradiction:
-            explanations.append(
-                ExplanationItem(
-                    "CONTRADICTORY_AUDIO_EVIDENCE",
-                    "uncertainty",
-                    "Synthetic and speaker-identity evidence point in different directions.",
-                    EvidenceSource.PHASE4_SYNTHETIC,
-                    features.window_id,
-                    {
-                        "synthetic_score": features.synthetic_score,
-                        "speaker_signal": features.speaker_signal,
-                    },
-                    min(features.synthetic_reliability, features.speaker_reliability),
-                    ContributionDirection.CONFLICTS,
-                )
-            )
+        explanations.extend(ExplanationEngine().limitations(features))
         usable_count = len(features.available_sources)
         if usable_count == 0:
             status = AssessmentStatus.INSUFFICIENT_EVIDENCE

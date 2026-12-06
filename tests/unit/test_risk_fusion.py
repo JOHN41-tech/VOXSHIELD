@@ -43,7 +43,8 @@ def test_fusion_keeps_source_contributions_separate_and_provisional_when_partial
     assert assessment.risk_score is not None
     assert assessment.assessment_status is AssessmentStatus.PROVISIONAL
     assert assessment.calibration_status == "UNCALIBRATED"
-    assert len(assessment.contributing_factors) == 1
+    assert any(item.reason_id == "SYNTHETIC_EVIDENCE" for item in assessment.contributing_factors)
+    assert any(item.reason_id == "MISSING_SPEAKER_VERIFICATION" for item in assessment.contributing_factors)
 
 
 def test_conflicting_synthetic_and_matching_speaker_is_explicit() -> None:
@@ -56,4 +57,4 @@ def test_conflicting_synthetic_and_matching_speaker_is_explicit() -> None:
     assessment = BaselineFusionEngine().assess(_features(synthetic, speaker))
     assert assessment.assessment_status is AssessmentStatus.CONFLICTING_EVIDENCE
     assert "contradictory_audio_evidence" in assessment.uncertainty_reasons
-    assert any(item.reason_id == "CONTRADICTORY_AUDIO_EVIDENCE" for item in assessment.contributing_factors)
+    assert any(item.reason_id == "AUDIO_EVIDENCE_CONFLICT" for item in assessment.contributing_factors)
