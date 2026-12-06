@@ -1,0 +1,27 @@
+# VOXSHIELD Phase 8 Risk Intelligence Engine
+# These are engineering defaults, not calibrated probabilities or policy rules.
+version: 1
+calibration:
+  status: UNCALIBRATED
+  dataset: null
+fusion:
+  score_range: [0, 100]
+  thresholds:
+    low_max: 24.0
+    moderate_max: 49.0
+    high_max: 74.0
+  weights:
+    synthetic_detection: 0.35
+    speaker_verification: 0.30
+    prosody: 0.15
+    streaming_metadata: 0.10
+    context: 0.10
+freshness:
+  max_age_seconds: 30.0
+history:
+  retention_windows: 128
+  retention_seconds: 900.0
+privacy:
+  persist_raw_audio: false
+  persist_embeddings: false
+  persist_raw_transcripts: false

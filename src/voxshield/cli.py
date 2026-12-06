@@ -107,6 +107,42 @@ def _formats(args: argparse.Namespace) -> int:
     return 0
 
 
+def _risk_evaluate(args: argparse.Namespace) -> int:
+    """Evaluate explicit score/label fixtures without reading audio or PII."""
+    from voxshield.risk.evaluation import evaluate_scores
+
+    path = Path(args.input)
+    if not path.is_file():
+        print(f"not a file: {path}", file=sys.stderr)
+        return 2
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            scores = payload.get("scores", [])
+            labels = payload.get("labels", [])
+        elif isinstance(payload, list):
+            scores = [row["score"] for row in payload]
+            labels = [row["label"] for row in payload]
+        else:
+            raise ValueError("input must be an object or a list of score/label records")
+        report = evaluate_scores(
+            [float(value) for value in scores],
+            [int(value) for value in labels],
+        )
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        print(f"risk evaluation input: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    if args.human:
+        print(f"status: {report.status}")
+        print(f"count: {report.count}")
+        for name, value in report.metrics.items():
+            print(f"{name}: {value:.6f}")
+        print(f"note: {report.note}")
+    else:
+        print(json.dumps(report.as_dict(), indent=2, sort_keys=True))
+    return 0 if report.status == "EVALUATED" else 2
+
+
 def _process(args: argparse.Namespace) -> int:
     """Analyse one audio file and print a metadata-only report.
 
@@ -710,6 +746,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print one line of JSON instead of indented JSON.",
     )
     process.set_defaults(func=_process)
+
+    risk = sub.add_parser(
+        "risk",
+        help="Evaluate saved, explicit risk score/label fixtures; no policy action is taken.",
+    )
+    risk_sub = risk.add_subparsers(dest="risk_command", required=True)
+    risk_evaluate = risk_sub.add_parser(
+        "evaluate",
+        help="Evaluate JSON scores against explicit binary labels.",
+    )
+    risk_evaluate.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="JSON object with scores/labels arrays or a list of score/label records.",
+    )
+    risk_evaluate.add_argument(
+        "--human",
+        action="store_true",
+        help="Print a concise human-readable report instead of JSON.",
+    )
+    risk_evaluate.set_defaults(func=_risk_evaluate)
 
     _add_data_parser(sub)
     _add_ml_parser(sub)
